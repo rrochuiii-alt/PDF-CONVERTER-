@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111827" />
+  <title>Image to PDF</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#131b2e; --panel2:#1a2540; --line:#2a3653; --text:#f4f7ff; --muted:#9aa8c4; --accent:#8b7cff; --accent2:#5eead4; }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; background:radial-gradient(ellipse at 10% 0%,#20264b 0,transparent 42%),var(--bg); color:var(--text); font-family:'DM Sans',system-ui,sans-serif; }
+    .wrap { width:min(920px,100%); margin:auto; padding:28px 18px 48px; }
+    header { display:flex; align-items:center; gap:13px; margin-bottom:26px; }
+    .logo { width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#8b7cff,#5eead4);color:#10152a;font-size:23px;font-weight:800;box-shadow:0 8px 28px #5b55cf55; }
+    h1 { font-size:clamp(24px,5vw,34px);margin:0;letter-spacing:-1px; }
+    header p { margin:3px 0 0;color:var(--muted);font-size:13px; }
+    .panel { background:linear-gradient(180deg,#151e33,#11192b); border:1px solid var(--line); border-radius:22px; padding:20px; box-shadow:0 18px 55px #0003; }
+    .drop { border:1.5px dashed #6875a2; background:#171f36; border-radius:18px; padding:30px 16px; text-align:center; cursor:pointer; transition:.2s; }
+    .drop.drag { border-color:var(--accent2); background:#1b2b3c; }
+    .upload-icon { font-size:35px; margin-bottom:8px; }
+    .drop strong { display:block;font-size:17px; }
+    .drop span { display:block;color:var(--muted);font-size:12px;margin-top:6px; }
+    input[type=file] { display:none; }
+    .actions { display:flex;flex-wrap:wrap;gap:10px;margin-top:17px; }
+    button, select, input[type=text] { font:inherit; }
+    button { border:0;border-radius:12px;padding:11px 15px;font-weight:700;cursor:pointer;transition:transform .15s,opacity .15s; }
+    button:active { transform:scale(.98); }
+    button:disabled { opacity:.4;cursor:not-allowed; }
+    .primary { background:linear-gradient(135deg,#9184ff,#6f63e8);color:white;box-shadow:0 7px 20px #7165e844; }
+    .secondary { background:#25314d;color:#e8edff;border:1px solid #394766; }
+    .danger { background:#3a2434;color:#ffb9c9;border:1px solid #63364b; }
+    .section-head { display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 2px 12px; }
+    .section-head h2 {font-size:16px;margin:0;}
+    .count {font-size:12px;color:var(--muted);}
+    .grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px; }
+    .item { background:#18233b;border:1px solid #2c3a59;border-radius:15px;padding:9px;min-width:0; }
+    .thumb { height:116px;border-radius:10px;background:#0b1222;display:grid;place-items:center;overflow:hidden; }
+    .thumb img {width:100%;height:100%;object-fit:contain;}
+    .filename {font-size:11px;color:#d9e1f6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:9px 1px 7px;}
+    .item-controls {display:flex;gap:5px;}
+    .item-controls button {flex:1;padding:7px 0;font-size:12px;border-radius:8px;}
+    .settings { margin-top:23px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px; }
+    .field label {display:block;color:var(--muted);font-size:12px;margin:0 0 7px 2px;}
+    select,input[type=text] {width:100%;background:#0e1729;border:1px solid #34415f;color:var(--text);border-radius:11px;padding:11px 12px;outline:none;}
+    select:focus,input:focus {border-color:var(--accent);}
+    .convert {width:100%;margin-top:18px;padding:15px;font-size:15px;}
+    .hint {color:var(--muted);font-size:11px;line-height:1.5;margin:13px 2px 0;}
+    .empty {text-align:center;color:var(--muted);font-size:13px;padding:18px 0 3px;}
+    footer {text-align:center;color:#7583a3;font-size:11px;margin-top:18px;}
+    @media(max-width:520px){.wrap{padding:20px 13px 35px}.panel{padding:14px}.settings{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.drop{padding:24px 12px}}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="logo">PDF</div>
+      <div><h1>Image to PDF</h1><p>Turn your photos into one clean PDF document.</p></div>
+    </header>
+
+    <section class="panel">
+      <div class="drop" id="dropZone" role="button" tabindex="0" aria-label="Choose images">
+        <div class="upload-icon">＋</div>
+        <strong>Choose images or drop them here</strong>
+        <span>JPG, PNG, WEBP and other browser-supported image formats</span>
+        <div class="actions" style="justify-content:center"><button class="primary" id="chooseBtn" type="button">Select images</button></div>
+      </div>
+      <input id="fileInput" type="file" accept="image/*" multiple />
+
+      <div class="section-head">
+        <h2>Your images</h2>
+        <span class="count" id="count">0 images selected</span>
+      </div>
+      <div class="grid" id="imageGrid"></div>
+      <div class="empty" id="emptyState">Your selected images will appear here.</div>
+
+      <div class="settings">
+        <div class="field"><label for="pageSize">PDF page size</label>
+          <select id="pageSize"><option value="a4">A4</option><option value="letter">US Letter</option><option value="fit">Fit to image</option></select>
+        </div>
+        <div class="field"><label for="orientation">Orientation</label>
+          <select id="orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select>
+        </div>
+        <div class="field"><label for="margin">Page margin</label>
+          <select id="margin"><option value="0">No margin</option><option value="10" selected>10 mm</option><option value="15">15 mm</option><option value="20">20 mm</option></select>
+        </div>
+        <div class="field"><label for="fileName">PDF file name</label>
+          <input id="fileName" type="text" value="my-images" maxlength="60" />
+        </div>
+      </div>
+      <button class="primary convert" id="convertBtn" disabled>↓ Convert & download PDF</button>
+      <p class="hint">Your images are processed in your browser and are not uploaded to a server. Keep this page open until the PDF download starts. Very large images may take longer.</p>
+    </section>
+    <footer>IMAGE TO PDF · Simple, private and free</footer>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const dropZone = document.getElementById('dropZone');
+    const grid = document.getElementById('imageGrid');
+    const count = document.getElementById('count');
+    const emptyState = document.getElementById('emptyState');
+    const convertBtn = document.getElementById('convertBtn');
+    let images = [];
+
+    document.getElementById('chooseBtn').addEventListener('click', e => { e.stopPropagation(); fileInput.click(); });
+    dropZone.addEventListener('click', e => { if (e.target.id !== 'chooseBtn') fileInput.click(); });
+    dropZone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') fileInput.click(); });
+    fileInput.addEventListener('change', e => { addFiles(e.target.files); fileInput.value = ''; });
+
+    ['dragenter','dragover'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.add('drag'); }));
+    ['dragleave','drop'].forEach(ev => dropZone.addEventListener(ev, e => { e.preventDefault(); dropZone.classList.remove('drag'); }));
+    dropZone.addEventListener('drop', e => addFiles(e.dataTransfer.files));
+
+    function addFiles(files) {
+      [...files].filter(f => f.type.startsWith('image/')).forEach(file => {
+        const url = URL.createObjectURL(file);
+        images.push({ file, url, name:file.name });
+      });
+      render();
+    }
+    function render() {
+      grid.innerHTML = '';
+      images.forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = 'item';
+        const thumb = document.createElement('div'); thumb.className = 'thumb';
+        const img = document.createElement('img'); img.src = item.url; img.alt = item.name; thumb.appendChild(img);
+        const name = document.createElement('div'); name.className = 'filename'; name.textContent = item.name; name.title = item.name;
+        const controls = document.createElement('div'); controls.className = 'item-controls';
+        const up = document.createElement('button'); up.className='secondary'; up.textContent='↑'; up.title='Move up'; up.disabled=i===0; up.onclick=()=>move(i,-1);
+        const down = document.createElement('button'); down.className='secondary'; down.textContent='↓'; down.title='Move down'; down.disabled=i===images.length-1; down.onclick=()=>move(i,1);
+        const remove = document.createElement('button'); remove.className='danger'; remove.textContent='×'; remove.title='Remove image'; remove.onclick=()=>removeImage(i);
+        controls.append(up,down,remove); card.append(thumb,name,controls); grid.appendChild(card);
+      });
+      count.textContent = `${images.length} image${images.length===1?'':'s'} selected`;
+      emptyState.style.display = images.length ? 'none' : 'block';
+      convertBtn.disabled = images.length===0;
+    }
+    function move(i,delta) { const j=i+delta; if(j<0||j>=images.length)return; [images[i],images[j]]=[images[j],images[i]]; render(); }
+    function removeImage(i) { URL.revokeObjectURL(images[i].url); images.splice(i,1); render(); }
+
+    function loadImage(url) {
+      return new Promise((resolve,reject)=>{ const img=new Image(); img.onload=()=>resolve(img); img.onerror=reject; img.src=url; });
+    }
+    convertBtn.addEventListener('click', async () => {
+      if (!images.length || !window.jspdf) { alert('PDF tool is still loading. Please try again.'); return; }
+      convertBtn.disabled=true; convertBtn.textContent='Creating your PDF…';
+      try {
+        const { jsPDF } = window.jspdf;
+        const size=document.getElementById('pageSize').value;
+        const orientation=document.getElementById('orientation').value;
+        const margin=Number(document.getElementById('margin').value);
+        const name=(document.getElementById('fileName').value.trim()||'my-images').replace(/[\\/:*?"<>|]/g,'-');
+        let pdf=null;
+        for(let i=0;i<images.length;i++){
+          const img=await loadImage(images[i].url);
+          const isFit=size==='fit';
+          const pageOrientation=isFit ? (img.width>=img.height?'landscape':'portrait') : orientation;
+          const format=isFit ? [img.width*0.264583,img.height*0.264583] : (size==='letter'?'letter':'a4');
+          if(!pdf) pdf=new jsPDF({orientation:pageOrientation,unit:isFit?'mm':'mm',format,compress:true});
+          else {
+            const fmt=isFit ? format : (size==='letter'?'letter':'a4');
+            pdf.addPage(fmt,isFit?pageOrientation:orientation);
+          }
+          const pageW=pdf.internal.pageSize.getWidth(), pageH=pdf.internal.pageSize.getHeight();
+          const availableW=Math.max(1,pageW-margin*2), availableH=Math.max(1,pageH-margin*2);
+          const scale=Math.min(availableW/img.width,availableH/img.height);
+          const w=img.width*scale, h=img.height*scale;
+          const x=(pageW-w)/2, y=(pageH-h)/2;
+          const canvas=document.createElement('canvas');
+          canvas.width=img.naturalWidth||img.width; canvas.height=img.naturalHeight||img.height;
+          const ctx=canvas.getContext('2d'); ctx.fillStyle='#ffffff'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.drawImage(img,0,0);
+          const data=canvas.toDataURL('image/jpeg',0.92);
+          pdf.addImage(data,'JPEG',x,y,w,h,undefined,'FAST');
+        }
+        pdf.save(name.toLowerCase().endsWith('.pdf')?name:name+'.pdf');
+      } catch(err) {
+        console.error(err); alert('Could not create the PDF. Please try different images or smaller files.');
+      } finally { convertBtn.disabled=images.length===0; convertBtn.textContent='↓ Convert & download PDF'; }
+    });
+    render();
+  </script>
+</body>
+</html>
